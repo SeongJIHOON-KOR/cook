@@ -353,7 +353,6 @@ function Cook({ recipe, sessions }: { recipe: Recipe; sessions: CookSession[] })
                   {fmtDateTime(s.completedAt)} · {weightText(s.targetG)}
                   {s.note ? ` · ${s.note.slice(0, 20)}` : ''}
                 </a>
-                {s.syncStatus === 'pending' && <span className="badge wait">기기에 보관 중 · 전송 대기</span>}
               </li>
             ))}
           </ul>

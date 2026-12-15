@@ -7,7 +7,7 @@ import { go, useLive } from './hooks';
 
 export function RecipeList() {
   const sync = useSync();
-  const canCreate = !sync.enabled || !!sync.user;
+  const canCreate = !sync.enabled;
   const [q, setQ] = useState('');
   const [showArchived, setShowArchived] = useState(false);
   const { data } = useLive(async () => {
@@ -53,9 +53,7 @@ export function RecipeList() {
             + 새 레시피
           </button>
         ) : (
-          <a className="small" href="#/settings">
-            추가는 로그인 후
-          </a>
+          <></>
         )}
       </div>
       <label className="check small">
@@ -66,12 +64,12 @@ export function RecipeList() {
         <div className="empty">
           {data.length === 0 ? (
             <>
-              <p>{sync.enabled && !sync.user && sync.message
+              <p>{sync.phase === 'error'
                   ? '레시피를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'
-                  : sync.enabled && !sync.lastSyncedAt && !sync.user
+                  : sync.phase === 'loading' && !sync.lastSyncedAt
                     ? '레시피를 불러오는 중…'
-                    : '아직 레시피가 없어요.'}</p>
-              <p className="muted">평소 쓰는 양으로 한 번 등록해 두면, 다음부터는 오늘 고기 무게만 넣으면 돼요.</p>
+                    : '아직 등록된 레시피가 없어요.'}</p>
+              <p className="muted">레시피를 열고 오늘 주재료 무게만 넣으면 양념 양이 바로 계산돼요.</p>
             </>
           ) : (
             <p className="muted">조건에 맞는 레시피가 없어요.</p>
@@ -87,7 +85,6 @@ export function RecipeList() {
                 {recipe.title}
                 {active && <span className="badge hot">조리 중</span>}
                 {recipe.archivedAt && <span className="badge">보관됨</span>}
-                {recipe.syncStatus === 'pending' && <span className="badge wait">전송 대기</span>}
               </div>
               <div className="muted small">
                 주재료 {mainSummary(recipe)}
