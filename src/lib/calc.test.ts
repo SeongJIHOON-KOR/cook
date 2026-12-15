@@ -139,3 +139,10 @@ describe('18 비율 표시', () => {
     expect(rows.map((r) => r.ratio)).toEqual(['100%', '8%', '100g당 4mL', '3%', '100g당 0.1개', null, null]);
   });
 });
+
+describe('개수 단위 추가', () => {
+  it('대파 0.5대 → 300g에서 600g이면 1대', () => {
+    expect(displayQty(scaledQty('0.5', '300', '600'), '대')).toBe('1');
+    expect(ratioLabel({ id: 'p', name: '대파', qty: '0.5', unit: '대', rule: 'scale' }, '300')).toBe('100g당 0.17대');
+  });
+});

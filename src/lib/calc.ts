@@ -11,6 +11,11 @@ export const DISPLAY_DIGITS: Record<Unit, number> = {
   개: 2,
   큰술: 2,
   작은술: 2,
+  대: 2,
+  컵: 2,
+  쪽: 2,
+  줌: 2,
+  장: 2,
 };
 
 const HUNDRED = frac(100n);
