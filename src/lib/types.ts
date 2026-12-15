@@ -1,6 +1,6 @@
 import type { FracJSON } from './fraction';
 
-export const UNITS = ['g', 'kg', 'mL', 'L', '개', '큰술', '작은술'] as const;
+export const UNITS = ['g', 'kg', 'mL', 'L', '개', '큰술', '작은술', '대', '컵', '쪽', '줌', '장'] as const;
 export type Unit = (typeof UNITS)[number];
 export type WeightUnit = 'g' | 'kg';
 export type Rule = 'scale' | 'fixed' | 'text';
