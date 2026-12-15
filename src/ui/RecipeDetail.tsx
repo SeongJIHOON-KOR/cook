@@ -22,6 +22,8 @@ import {
 import type { CookRow, CookSession, Ingredient, Recipe, WeightUnit } from '../lib/types';
 import { initWeight, inUnit, weightReducer } from '../lib/weightInput';
 import { kgToG } from '../lib/parse';
+import { baseUnit, isWeightUnit } from '../lib/calc';
+import { ingredientsInStep } from '../lib/steps';
 import { fmtDate, fmtDateTime, originalText, qtyText, weightText } from './format';
 import { go, useLive } from './hooks';
 
@@ -173,6 +175,7 @@ function Cook({ recipe, sessions }: { recipe: Recipe; sessions: CookSession[] })
             onBlur={() => dispatch({ type: 'blur' })}
             onChange={(e) => dispatch({ type: 'change', raw: e.target.value })}
           />
+          {isWeightUnit(w.unit) ? (
           <div className="seg" role="group" aria-label="단위">
             {(['g', 'kg'] as const).map((u) => (
               <button key={u} className={w.unit === u ? 'on' : ''} disabled={locked} onClick={() => dispatch({ type: 'toggleUnit', unit: u })}>
@@ -180,6 +183,9 @@ function Cook({ recipe, sessions }: { recipe: Recipe; sessions: CookSession[] })
               </button>
             ))}
           </div>
+          ) : (
+            <span className="unit-label">{w.unit}</span>
+          )}
           <span className="scale" aria-live="polite">
             {comp ? (
               <b>
@@ -198,11 +204,23 @@ function Cook({ recipe, sessions }: { recipe: Recipe; sessions: CookSession[] })
           <span className="spacer" />
           {undoTarget && (
             <button className="link" onClick={() => dispatch({ type: 'undo' })}>
-              {w.valid ? `${weightText(undoTarget.g, undoTarget.unit)}으로 되돌리기` : `이전 무게(${weightText(undoTarget.g, undoTarget.unit)}) 복원`}
+              {w.valid ? `${weightText(undoTarget.g, undoTarget.unit)}${ro(undoTarget.unit)} 되돌리기` : `이전 무게(${weightText(undoTarget.g, undoTarget.unit)}) 복원`}
             </button>
           )}
         </div>
       </section>
+
+      <nav className="quick-nav" aria-label="바로가기">
+        <button className="link" onClick={() => document.getElementById('sec-ings')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+          재료
+        </button>
+        <button className="link" onClick={() => document.getElementById('sec-steps')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+          조리 순서
+        </button>
+        <button className="link" onClick={() => document.getElementById('sec-record')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+          기록
+        </button>
+      </nav>
 
       {confirm === 'discard' && (
         <div className="confirm">
@@ -220,7 +238,7 @@ function Cook({ recipe, sessions }: { recipe: Recipe; sessions: CookSession[] })
       {confirm === 'complete' && (
         <div className="confirm">
           <p>
-            오늘 무게 {weightText(w.validG, w.unit)} 기준으로 완료할까요?
+            오늘 {main.name} {weightText(w.validG, w.unit)} 기준으로 완료할까요?
             {active && active.rows.some((r) => r.status === 'unrecorded') && ' 아직 확인하지 않은 재료는 ‘미기록’으로 남아요.'}
           </p>
           <div className="row gap">
@@ -236,7 +254,7 @@ function Cook({ recipe, sessions }: { recipe: Recipe; sessions: CookSession[] })
 
       <div className="cook-grid">
       {/* 재료표 */}
-      <section className="cook-main">
+      <section className="cook-main" id="sec-ings">
         <div className="ing-header">
           <h2>재료</h2>
           {active ? (
@@ -284,6 +302,7 @@ function Cook({ recipe, sessions }: { recipe: Recipe; sessions: CookSession[] })
                     showOriginal={showOriginal}
                     locked={locked}
                     hasPrev={!!prev}
+                    baseUnit={baseUnit(source)}
                     onAction={(a) => act(ing.id, a)}
                   />
                 );
@@ -294,9 +313,54 @@ function Cook({ recipe, sessions }: { recipe: Recipe; sessions: CookSession[] })
       </section>
 
       <div className="cook-side">
+      {/* 조리 순서 */}
+      <section id="sec-steps">
+        <h2>조리 순서</h2>
+        {source.steps.length > 0 ? (
+          <>
+            <p className="note small">
+              문장 속 수치는 원본 {qtyText(main.qty, main.unit)} 기준이에요. 단계 아래 <b>오늘 넣을 양</b>을 보세요.
+            </p>
+            <ol className="steps">
+              {source.steps.map((st, i) => {
+                const ids = ingredientsInStep(source, i);
+                const parts = ids
+                  .map((id) => {
+                    const ing = source.ingredients.find((x) => x.id === id)!;
+                    const c = comp?.rows.find((r) => r.ingredient.id === id);
+                    const amt = ing.rule === 'text' ? ing.text : c?.displayed != null ? qtyText(c.displayed, ing.unit) : null;
+                    return amt ? `${ing.name} ${amt}` : null;
+                  })
+                  .filter(Boolean);
+                return (
+                  <li key={i}>
+                    {st}
+                    {parts.length > 0 && comp && (
+                      <div className="step-today">
+                        오늘 넣을 양 · <b>{parts.join(' / ')}</b>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </>
+        ) : (
+          <p className="muted small">조리 순서 미등록</p>
+        )}
+      </section>
+      {source.memo && (
+        <section>
+          <h2>레시피 메모</h2>
+          <p className="pre">{source.memo}</p>
+        </section>
+      )}
+
       {/* 메모 */}
-      <section>
-        <h2>이번 조리 메모</h2>
+      <section id="sec-record">
+        <h2>
+          이번 조리 메모 <span className="badge">이 브라우저에 저장</span>
+        </h2>
         <textarea
           rows={2}
           value={note}
@@ -315,32 +379,15 @@ function Cook({ recipe, sessions }: { recipe: Recipe; sessions: CookSession[] })
         </div>
       </section>
 
-      {/* 조리 순서 */}
-      {source.steps.length > 0 && (
-        <section>
-          <h2>조리 순서</h2>
-          <p className="note small">원본 {qtyText(main.qty, main.unit)} 기준 · 재료량은 오늘 분량을 참고하세요</p>
-          <ol className="steps">
-            {source.steps.map((s, i) => (
-              <li key={i}>{s}</li>
-            ))}
-          </ol>
-        </section>
-      )}
-      {source.memo && (
-        <section>
-          <h2>레시피 메모</h2>
-          <p className="pre">{source.memo}</p>
-        </section>
-      )}
-
       {/* 지난 조리 */}
       <section>
-        <h2>지난 조리</h2>
+        <h2>
+          지난 조리 <span className="badge">이 브라우저에 저장</span>
+        </h2>
         {prev ? (
           <div className="prev-summary">
             <div>
-              가장 최근: <b>{fmtDate(prev.completedAt)}</b> · {mainOf(prev.recipeSnapshot).name} {weightText(prev.targetG, 'g')}
+              가장 최근: <b>{fmtDate(prev.completedAt)}</b> · {mainOf(prev.recipeSnapshot).name} {weightText(prev.targetG, baseUnit(prev.recipeSnapshot))}
               {prev.recipeSnapshot.weightBasis ? ` (${prev.recipeSnapshot.weightBasis})` : ''}
             </div>
             {prev.note && <div className="pre">메모: {prev.note}</div>}
@@ -350,11 +397,11 @@ function Cook({ recipe, sessions }: { recipe: Recipe; sessions: CookSession[] })
         )}
         {completed.length > 0 && (
           <ul className="plain history">
-            {completed.map((s) => (
-              <li key={s.id}>
-                <a href={`#/history/${encodeURIComponent(s.id)}`}>
-                  {fmtDateTime(s.completedAt)} · {weightText(s.targetG)}
-                  {s.note ? ` · ${s.note.slice(0, 20)}` : ''}
+            {completed.map((x) => (
+              <li key={x.id}>
+                <a href={`#/history/${encodeURIComponent(x.id)}`}>
+                  {fmtDateTime(x.completedAt)} · {weightText(x.targetG, baseUnit(x.recipeSnapshot))}
+                  {x.note ? ` · ${x.note.slice(0, 20)}` : ''}
                 </a>
               </li>
             ))}
@@ -367,15 +414,18 @@ function Cook({ recipe, sessions }: { recipe: Recipe; sessions: CookSession[] })
   );
 }
 
-/** 원본 주재료 무게를 [g 값, 원래 단위]로 */
+/** 원본 주재료 양을 [계산 값, 입력 단위]로. 무게형은 g 값, 수량형은 개수 */
 function baseWeight(r: Recipe): [string, WeightUnit] {
   const m = mainOf(r);
-  const u: WeightUnit = m.unit === 'kg' ? 'kg' : 'g';
-  return [u === 'kg' ? kgToG(m.qty!) : m.qty!, u];
+  if (m.unit === 'kg') return [kgToG(m.qty!), 'kg'];
+  return [m.qty!, m.unit ?? 'g'];
 }
 
+/** 단위 뒤 조사: 받침이 있으면 ‘으로’ */
+const ro = (unit: string) => (/[개대]$/.test(unit) ? '로' : '으로');
 
-function prevText(p: PrevInfo | null, hasPrev: boolean): string | null {
+
+function prevText(p: PrevInfo | null, hasPrev: boolean, bu = 'g'): string | null {
   if (!p || !hasPrev) return null;
   switch (p.kind) {
     case 'none':
@@ -388,7 +438,7 @@ function prevText(p: PrevInfo | null, hasPrev: boolean): string | null {
       return '지난번: 넣음(수치 없음)';
     case 'added':
       return `지난번: ${p.qty}${p.unit ?? ''}${p.unitChanged ? ` (당시 단위 ${p.unit})` : ''}${
-        p.targetGAtEntry ? ` · 당시 무게 ${p.targetGAtEntry}g` : ''
+        p.targetGAtEntry ? ` · 당시 ${p.targetGAtEntry}${bu}` : ''
       }`;
   }
 }
@@ -414,6 +464,7 @@ function IngredientRow(props: {
   row: CookRow | null;
   prev: PrevInfo | null;
   hasPrev: boolean;
+  baseUnit: string;
   showOriginal: boolean;
   locked: boolean;
   onAction: (a: RowAction) => Promise<unknown>;
@@ -442,9 +493,9 @@ function IngredientRow(props: {
     row && status === 'omitted'
       ? '넣지 않음'
       : row && status === 'added' && row.actualQty !== null && row.actualQty !== row.displayedQty
-        ? `실제 ${qtyText(row.actualQty, row.unit)}${row.targetGAtEntry ? ` (당시 ${row.targetGAtEntry}g 기준 ${qtyText(row.displayedQtyAtEntry, row.unit)})` : ''}`
+        ? `실제 ${qtyText(row.actualQty, row.unit)}${row.targetGAtEntry ? ` (당시 ${row.targetGAtEntry}${props.baseUnit} 기준 ${qtyText(row.displayedQtyAtEntry, row.unit)})` : ''}`
         : null;
-  const prevNote = props.hasPrev ? prevText(prev, true) : null;
+  const prevNote = props.hasPrev ? prevText(prev, true, props.baseUnit) : null;
 
   return (
     <li className={`ing${isMain ? ' main' : ''} st-${status}`}>
@@ -459,11 +510,12 @@ function IngredientRow(props: {
             aria-label={status === 'unrecorded' ? `${ing.name} 넣었어요` : `${ing.name} 체크 취소`}
             title={status === 'unrecorded' ? '넣었어요' : '체크 취소'}
           >
-            {status === 'added' ? '✓' : status === 'omitted' ? '–' : ''}
+            <span className="chk-dot">{status === 'added' ? '✓' : status === 'omitted' ? '–' : ''}</span>
           </button>
         )}
         <span className="ing-name">
           {ing.name}
+          {ing.optional && <span className="opt-tag">선택</span>}
           {ing.prep && <span className="ing-prep">{ing.prep}</span>}
         </span>
         {ratioText && <span className="ing-ratio">{ratioText}</span>}
@@ -474,7 +526,7 @@ function IngredientRow(props: {
         {isMain ? (
           <span className="more-space" />
         ) : (
-          <button className="more" onClick={() => setOpen(!open)} aria-label="기록 옵션" aria-expanded={open}>
+          <button className="more" onClick={() => setOpen(!open)} aria-label={`${ing.name} 기록 옵션`} aria-expanded={open}>
             ⋯
           </button>
         )}

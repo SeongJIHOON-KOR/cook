@@ -154,3 +154,64 @@ describe('분류', () => {
     expect(hasErrors(validateRecipe({ ...jeyuk(), category: 3 as unknown as string }))).toBe(true);
   });
 });
+
+describe('02 수량형 주재료', () => {
+  const gaji = (): Recipe => ({
+    ...jeyuk(),
+    id: 'gaji',
+    mainIngredientId: 'gaji',
+    weightBasis: '',
+    ingredients: [
+      { id: 'gaji', name: '가지', qty: '2', unit: '개', rule: 'scale' },
+      { id: 'pa', name: '대파', qty: '0.5', unit: '대', rule: 'scale' },
+      { id: 'chili', name: '고춧가루', qty: '2', unit: '밥숟가락', rule: 'scale' },
+      { id: 'pork', name: '돼지고기', qty: '50', unit: 'g', rule: 'scale', optional: true },
+      { id: 'buchu', name: '부추', qty: null, unit: null, rule: 'text', text: '적당량' },
+    ],
+  });
+  it('가지 2개 → 3개는 1.5배', () => {
+    const c = compute(gaji(), '3');
+    expect(c.scale).toEqual({ text: '1.5', rounded: false });
+    expect(c.rows.map((r) => r.displayed ?? r.ingredient.text)).toEqual(['3', '0.75', '3', '75', '적당량']);
+    expect(c.rows.map((r) => r.ratio)).toEqual(['100%', '1개당 0.25대', '1개당 1밥숟가락', '1개당 25g', null]);
+  });
+  it('수량형 주재료와 밥숟가락 단위는 저장 가능, mL 주재료는 거부', () => {
+    expect(validateRecipe(gaji())).toEqual({ form: [], rows: {} });
+    const bad = gaji();
+    bad.ingredients[0] = { ...bad.ingredients[0]!, unit: 'mL' };
+    expect(hasErrors(validateRecipe(bad))).toBe(true);
+  });
+  it('5개 → 2개는 0.4배', () => {
+    const r = gaji();
+    r.ingredients[0] = { ...r.ingredients[0]!, qty: '5' };
+    r.ingredients[1] = { id: 'g', name: '고추장', qty: '1.5', unit: '큰술', rule: 'scale' };
+    expect(compute(r, '2').rows[1]!.displayed).toBe('0.6');
+    expect(compute(r, '2').scale.text).toBe('0.4');
+  });
+});
+
+describe('04 단계별 오늘 분량', () => {
+  it('어묵볶음 4단계는 설탕·맛술·간장, 국간장 안의 간장은 겹치지 않음', async () => {
+    const { ingredientsInStep } = await import('./steps');
+    const r: Recipe = {
+      ...jeyuk(),
+      mainIngredientId: 'eomuk',
+      ingredients: [
+        { id: 'eomuk', name: '어묵', qty: '320', unit: 'g', rule: 'scale' },
+        { id: 'sugar', name: '설탕', qty: '1', unit: '큰술', rule: 'scale' },
+        { id: 'mirin', name: '맛술', qty: '3', unit: '큰술', rule: 'scale' },
+        { id: 'soy', name: '간장', qty: '2.5', unit: '큰술', rule: 'scale' },
+        { id: 'guk', name: '국간장', qty: '1', unit: '작은술', rule: 'scale' },
+        { id: 'garlic', name: '다진 마늘', qty: '0.5', unit: '큰술', rule: 'scale' },
+      ],
+      steps: ['데친 어묵을 넣고 설탕(1큰술), 맛술(3큰술), 간장(2.5큰술)을 넣어 양념하기', '국간장과 다진마늘을 넣는다'],
+    };
+    expect(ingredientsInStep(r, 0)).toEqual(['sugar', 'mirin', 'soy']);
+    expect(ingredientsInStep(r, 1)).toEqual(['guk', 'garlic']);
+    expect(compute(r, '640').rows.filter((x) => ['sugar', 'mirin', 'soy'].includes(x.ingredient.id)).map((x) => x.displayed)).toEqual(['2', '6', '5']);
+  });
+  it('08 검색 키는 띄어쓰기 무시', async () => {
+    const { searchKey } = await import('./steps');
+    expect(searchKey('다진 마늘')).toBe(searchKey('다진마늘'));
+  });
+});

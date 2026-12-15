@@ -49,6 +49,7 @@ export function weightReducer(s: WeightState, e: WeightEvent): WeightState {
     }
     case 'toggleUnit':
       if (!s.valid || e.unit === s.unit) return s;
+      if (!['g', 'kg'].includes(s.unit) || !['g', 'kg'].includes(e.unit)) return s; // 개수 단위는 바꾸지 않음
       return { ...s, unit: e.unit, raw: inUnit(s.validG, e.unit) };
     case 'undo': {
       const target = s.undo ?? (s.valid ? null : { g: s.validG, unit: s.unit });
