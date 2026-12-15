@@ -80,6 +80,15 @@ export function supabaseRemote(client: SupabaseClient, ownerId: string): Remote 
   };
 }
 
+export interface PublicRecipe extends RemoteRecipe {
+  owner_id: string;
+}
+
+/** 로그인 없이 읽을 수 있는 공개 레시피(서버 규칙이 관리자 소유만 돌려준다) */
+export async function listPublicRecipes(client: SupabaseClient): Promise<PublicRecipe[]> {
+  return (check(await client.from('recipes').select('id, version, data, owner_id')) ?? []) as PublicRecipe[];
+}
+
 /** 시험용 메모리 서버 */
 export function memoryRemote(): Remote & { recipes: Map<string, RemoteRecipe>; sessions: Map<string, RemoteSession>; offline: boolean } {
   const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));

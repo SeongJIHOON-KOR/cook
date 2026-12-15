@@ -13,11 +13,13 @@
 - **조리 기록**: 조리 시작 / 넣었어요 / 다르게 넣음 / 넣지 않음 / 체크 취소. 새로고침해도 이어서. 완료 시 원본 사본과 함께 보존.
 - **지난 조리 비교**: 재료 ID 기준으로 지난번 실제량 표시.
 - **백업**: 버전이 있는 JSON 내보내기·복원(손상·충돌 시 기존 자료 유지).
-- **동기화(선택)**: Supabase 로그인 후 PC·휴대전화·태블릿에서 같은 레시피와 완료 기록 사용. 진행 중인 조리는 기기에만.
+- **공개 보기**: 관리자 레시피는 로그인 없이 어느 기기에서나 보기 전용으로 열림. 추가·수정은 관리자 로그인 후.
+- **동기화**: 관리자 로그인 시 PC·휴대전화·태블릿에서 같은 레시피와 완료 기록 사용. 진행 중인 조리는 기기에만.
 
 ## 처음 한 번: Supabase 설정
 
-1. Supabase 대시보드 → **SQL Editor** → `supabase/schema.sql` 내용을 붙여 넣고 **Run**.
+1. Supabase 대시보드 → **SQL Editor** → `supabase/schema.sql`, 이어서 `supabase/public_read.sql` 실행.
+   관리자 지정: `insert into public.app_admins (user_id) select id from auth.users where email = '관리자 이메일';`
 2. **Authentication → URL Configuration**
    - Site URL: `https://seongjihoon-kor.github.io/cook/`
    - Redirect URLs에 같은 주소 추가

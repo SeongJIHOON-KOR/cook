@@ -30,6 +30,7 @@ export interface Recipe {
   ownerId?: string | null; // C 단계
   syncStatus?: SyncStatus; // C 단계
   syncedVersion?: number | null; // C 단계: 서버에서 마지막으로 확인한 버전
+  publicView?: boolean; // 로그인 없이 받아 온 공개 레시피(보기 전용)
 }
 
 export type RowStatus = 'unrecorded' | 'added' | 'omitted';

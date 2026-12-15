@@ -13,8 +13,9 @@ export function newId(prefix = ''): string {
 }
 
 /** 동기화용 필드를 뺀 사본 */
-export function stripSync<T extends { ownerId?: unknown; syncStatus?: unknown; syncedVersion?: unknown }>(v: T): T {
+export function stripSync<T extends { ownerId?: unknown; syncStatus?: unknown; syncedVersion?: unknown; publicView?: unknown }>(v: T): T {
   const out = { ...v };
+  delete out.publicView;
   delete out.ownerId;
   delete out.syncStatus;
   delete out.syncedVersion;

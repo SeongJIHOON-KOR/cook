@@ -26,8 +26,8 @@ function FirstUseNotice() {
   return (
     <div className="notice">
       <p>
-        레시피는 이 브라우저에 저장돼요. 브라우저 데이터를 지우면 사라질 수 있어요. <a href="#/settings">설정</a>에서 로그인하면 PC·태블릿에서도 보이고,
-        파일로 백업할 수도 있어요.
+        레시피는 로그인 없이 볼 수 있어요. 무게를 바꿔 보거나 조리 기록을 남기는 건 이 브라우저에만 저장돼요. 레시피 추가·수정은{' '}
+        <a href="#/settings">설정</a>에서 로그인한 뒤에 할 수 있어요.
       </p>
       <button
         onClick={() => {

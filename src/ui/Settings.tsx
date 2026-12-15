@@ -88,7 +88,7 @@ function Account() {
         </>
       ) : (
         <>
-          <p className="muted small">로그인하지 않으면 이 브라우저에만 저장돼요. 로그인하면 PC·태블릿에서도 같은 레시피를 볼 수 있어요.</p>
+          <p className="muted small">레시피는 로그인 없이 어느 기기에서든 볼 수 있어요. 레시피를 추가하거나 고치려면 관리자 계정으로 로그인해 주세요.</p>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -133,7 +133,7 @@ export function SyncBadge() {
   if (!s.enabled || !s.ready) return null;
   const map = {
     off: ['기기에만 저장', ''],
-    signedOut: ['기기에만 저장', ''],
+    signedOut: ['보기 전용', ''],
     idle: ['동기화 완료', 'ok'],
     syncing: ['동기화 중…', 'wait'],
     pending: ['기기에 보관 중 · 전송 대기', 'wait'],

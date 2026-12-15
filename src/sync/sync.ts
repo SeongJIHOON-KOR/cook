@@ -3,7 +3,7 @@ import { req, tx } from '../db/idb';
 import { notify } from '../db/store';
 import { newId, nowISO, sameContent, stripSync } from '../lib/session';
 import type { CookSession, Recipe } from '../lib/types';
-import type { Remote } from './remote';
+import type { PublicRecipe, Remote } from './remote';
 
 export interface SyncResult {
   pushed: number;
@@ -118,10 +118,10 @@ export async function syncNow(remote: Remote, ownerId: string): Promise<SyncResu
     const local = byId.get(rr.id);
     if (!local) {
       if (existingIds.recipes.has(rr.id)) continue; // 다른 계정·미연결 자료와 같은 ID면 건드리지 않음
-      pullR.push({ ...rr.data, ownerId, syncStatus: 'synced', syncedVersion: rr.version });
+      pullR.push({ ...rr.data, version: rr.version, ownerId, syncStatus: 'synced', syncedVersion: rr.version });
       result.pulled++;
     } else if (local.syncStatus === 'synced' && rr.version > (local.syncedVersion ?? 0)) {
-      pullR.push({ ...rr.data, ownerId, syncStatus: 'synced', syncedVersion: rr.version });
+      pullR.push({ ...rr.data, version: rr.version, ownerId, syncStatus: 'synced', syncedVersion: rr.version });
       result.pulled++;
     }
   }
@@ -138,4 +138,25 @@ export async function syncNow(remote: Remote, ownerId: string): Promise<SyncResu
     after.sessions.filter((s) => s.status === 'completed' && s.syncStatus === 'pending').length;
   if (writeR.length || writeS.length || pullR.length || pullS.length) notify();
   return result;
+}
+
+/**
+ * 공개 레시피를 보기 전용으로 받아 온다. 내 계정 자료와 이 기기 자료는 건드리지 않는다.
+ * currentOwner가 소유자면 그 레시피는 계정 동기화(syncNow)가 맡는다.
+ */
+export async function pullPublic(list: PublicRecipe[], currentOwner: string | null): Promise<number> {
+  const writes = await tx(['recipes'], 'readonly', async (t) => {
+    const out: Recipe[] = [];
+    for (const rr of list) {
+      if (rr.owner_id === currentOwner) continue;
+      const local = (await req(t.objectStore('recipes').get(rr.id))) as Recipe | undefined;
+      if (local && !(local.publicView && local.ownerId === rr.owner_id)) continue;
+      if (local && rr.version <= (local.syncedVersion ?? 0)) continue;
+      out.push({ ...rr.data, version: rr.version, ownerId: rr.owner_id, publicView: true, syncStatus: 'synced', syncedVersion: rr.version });
+    }
+    return out;
+  });
+  await putAll(writes, []);
+  if (writes.length) notify();
+  return writes.length;
 }

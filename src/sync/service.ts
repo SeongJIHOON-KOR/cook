@@ -3,8 +3,8 @@ import { createClient, type SupabaseClient, type User } from '@supabase/supabase
 import { useSyncExternalStore } from 'react';
 import { SUPABASE_KEY, SUPABASE_URL, SYNC_ENABLED } from '../config';
 import { getMeta, setMeta, setOwner, subscribe } from '../db/store';
-import { supabaseRemote } from './remote';
-import { countUnlinked, linkDeviceData, syncNow } from './sync';
+import { listPublicRecipes, supabaseRemote } from './remote';
+import { countUnlinked, linkDeviceData, pullPublic, syncNow } from './sync';
 
 export type SyncPhase = 'off' | 'signedOut' | 'idle' | 'syncing' | 'pending' | 'error';
 
@@ -60,7 +60,17 @@ let debounce: ReturnType<typeof setTimeout> | null = null;
 export async function runSync(): Promise<void> {
   const c = getClient();
   const user = state.user;
-  if (!c || !user || state.linkPrompt) return;
+  if (!c || state.linkPrompt) return;
+  if (!user) {
+    // 로그인하지 않았으면 공개 레시피만 보기 전용으로 받아 온다.
+    try {
+      await pullPublic(await listPublicRecipes(c), null);
+      set({ lastSyncedAt: new Date().toISOString(), message: null });
+    } catch (e) {
+      set({ message: e instanceof Error ? e.message : String(e) });
+    }
+    return;
+  }
   if (running) {
     again = true;
     return;
@@ -71,6 +81,7 @@ export async function runSync(): Promise<void> {
     let res = await syncNow(supabaseRemote(c, user.id), user.id);
     // 충돌로 생긴 사본 등 남은 대기 건을 한 번 더 올린다.
     if (res.pending > 0) res = { ...(await syncNow(supabaseRemote(c, user.id), user.id)), conflicts: res.conflicts };
+    await pullPublic(await listPublicRecipes(c), user.id);
     const at = new Date().toISOString();
     set({
       phase: res.pending ? 'pending' : 'idle',
@@ -101,6 +112,7 @@ async function onUser(user: User | null) {
   setOwner(u?.id ?? null);
   if (!u) {
     set({ user: null, phase: 'signedOut', ready: true, linkPrompt: null, conflicts: [] });
+    void runSync();
     return;
   }
   // 이 기기의 연결 전 자료가 있으면 올릴 건수와 계정을 먼저 보여 준다.
@@ -140,6 +152,7 @@ export function startSync() {
     if (state.user) scheduleSync();
   });
   window.addEventListener('online', () => void runSync());
+  setInterval(() => void runSync(), 5 * 60_000);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') void runSync();
   });
