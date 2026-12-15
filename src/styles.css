@@ -72,31 +72,54 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .box { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 16px 16px; margin: 16px 0; }
 
 /* 조리 화면 */
-.weight-panel { position: sticky; top: 57px; z-index: 5; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; margin: 8px 0; box-shadow: 0 4px 12px rgba(0,0,0,0.04); }
+.weight-panel { position: sticky; top: 57px; z-index: 5; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px; margin: 6px 0 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.04); }
+.weight-row { display: flex; align-items: center; gap: 8px; }
 .weight-label { font-weight: 700; white-space: nowrap; }
-.weight-input { flex: 1; min-width: 0; font-size: 1.6rem; font-weight: 800; text-align: right; padding: 6px 10px; }
+.weight-input { width: 120px; min-width: 0; flex: 0 1 140px; font-size: 1.35rem; font-weight: 800; text-align: right; padding: 4px 10px; min-height: 40px; }
 .weight-input.invalid { border-color: var(--danger); background: #fff6f5; }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-.seg button { border: none; border-radius: 0; min-width: 48px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; flex: none; }
+.seg button { border: none; border-radius: 0; min-width: 40px; min-height: 38px; padding: 4px 10px; }
 .seg button.on { background: var(--ink); color: #fff; }
-.scale { font-size: 1rem; padding-top: 6px; }
-.session-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 0; }
-.ing-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
-.ing { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; }
-.ing.main { background: var(--accent-soft); border-color: #f0cfc4; }
-.ing.st-added { border-left: 5px solid var(--ok); }
-.ing.st-omitted { border-left: 5px solid #bbb; }
-.ing-head { display: flex; gap: 12px; align-items: flex-start; }
-.ing-name { flex: 1; font-weight: 600; }
-.ing-today { text-align: right; }
-.big { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.01em; }
-.recorded { margin-top: 6px; color: var(--ok); }
-.prev { margin-top: 2px; }
-.actions { margin-top: 8px; }
+.scale { font-size: 1.1rem; color: var(--accent); margin-left: auto; white-space: nowrap; }
+.weight-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 2px; min-height: 24px; }
+.weight-meta .link { font-size: 0.85rem; }
+.ing-header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0; }
+.ing-header h2 { margin: 0; }
+.small-btn { min-height: 34px; padding: 4px 12px; font-size: 0.9rem; }
+.hint { margin: 0 0 6px; }
+.ing-group { margin-bottom: 8px; }
+.ing-group-title { font-size: 0.8rem; font-weight: 700; color: var(--muted); padding: 6px 4px 2px; }
+.ing-list { list-style: none; padding: 0; margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.ing { border-top: 1px solid var(--line); padding: 0 6px 0 4px; }
+.ing:first-child { border-top: none; }
+.ing.main { background: var(--accent-soft); }
+.ing.st-added .ing-name, .ing.st-added .ing-amt { color: var(--muted); }
+.ing.st-omitted .ing-name, .ing.st-omitted .ing-amt { color: var(--muted); text-decoration: line-through; }
+.ing-line { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.ing-name { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.ing-ratio { font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
+.ing-amt { font-size: 1.15rem; font-weight: 800; white-space: nowrap; text-align: right; min-width: 64px; }
+.ing-orig { display: block; font-size: 0.72rem; font-weight: 400; color: var(--muted); }
+.chk { width: 28px; height: 28px; min-height: 28px; padding: 0; border-radius: 50%; border: 2px solid #cbbfb3; background: #fff; font-weight: 800; flex: none; }
+.chk.added { background: var(--ok); border-color: var(--ok); color: #fff; }
+.chk.omitted { background: #bbb; border-color: #bbb; color: #fff; }
+.chk-space, .more-space { width: 28px; flex: none; }
+.more { width: 28px; min-height: 28px; padding: 0; border: none; background: none; color: var(--muted); font-size: 1.1rem; flex: none; }
+.ing-sub { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 0 36px 6px; margin-top: -4px; }
+.recorded { color: var(--ok); }
+.ing-opts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 0 36px 8px; }
+.ing-opts button { min-height: 34px; padding: 4px 10px; font-size: 0.9rem; }
 .qty { width: 96px; text-align: right; }
-.steps li { margin: 6px 0; }
+.cook-side h2 { font-size: 1rem; margin: 16px 0 6px; }
+.steps { padding-left: 20px; margin: 6px 0; }
+.steps li { margin: 4px 0; }
 .history li { padding: 6px 0; border-bottom: 1px solid var(--line); }
 .prev-summary { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+@media (min-width: 900px) {
+  main:has(.cook) { max-width: 1120px; }
+  .cook-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .cook-side > section:first-child h2 { margin-top: 4px; }
+}
 
 /* 편집 화면 */
 .edit-rows { list-style: none; padding: 0; display: grid; gap: 10px; }
@@ -121,3 +144,9 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .chips { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 2px; -webkit-overflow-scrolling: touch; }
 .chip { border-radius: 999px; min-height: 36px; padding: 6px 14px; flex: none; }
 .chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.ing-prep { display: block; font-size: 0.75rem; font-weight: 400; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.page.cook h1 { margin: 10px 0 4px; }
+@media (max-width: 480px) {
+  .ing-ratio { font-size: 0.7rem; max-width: 64px; white-space: normal; text-align: right; line-height: 1.2; }
+  .weight-label { font-size: 0.95rem; }
+}

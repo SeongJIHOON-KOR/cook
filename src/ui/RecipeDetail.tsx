@@ -22,7 +22,7 @@ import {
 import type { CookRow, CookSession, Ingredient, Recipe, WeightUnit } from '../lib/types';
 import { initWeight, inUnit, weightReducer } from '../lib/weightInput';
 import { kgToG } from '../lib/parse';
-import { fmtDate, fmtDateTime, ingLabel, originalText, qtyText, weightText } from './format';
+import { fmtDate, fmtDateTime, originalText, qtyText, weightText } from './format';
 import { go, useLive } from './hooks';
 
 export function RecipeDetail({ id }: { id: string }) {
@@ -158,12 +158,9 @@ function Cook({ recipe, sessions }: { recipe: Recipe; sessions: CookSession[] })
 
       {/* 오늘 무게 */}
       <section className="weight-panel">
-        <div className="muted small">
-          {main.name} · {source.weightBasis || '계량 상태 미지정'} · 원본 {qtyText(main.qty, main.unit)}
-        </div>
-        <div className="row gap center">
+        <div className="weight-row">
           <label className="weight-label" htmlFor="today-weight">
-            오늘 무게
+            오늘 {main.name}
           </label>
           <input
             id="today-weight"
@@ -183,17 +180,21 @@ function Cook({ recipe, sessions }: { recipe: Recipe; sessions: CookSession[] })
               </button>
             ))}
           </div>
-        </div>
-        <div className="row gap center wrap">
           <span className="scale" aria-live="polite">
             {comp ? (
-              <>
-                원본의 <b>{comp.scale.rounded ? '약 ' : ''}{comp.scale.text}배</b>
-              </>
-            ) : (
-              <span className="error">{w.error}</span>
-            )}
+              <b>
+                ×{comp.scale.rounded ? '약 ' : ''}
+                {comp.scale.text}
+              </b>
+            ) : null}
           </span>
+        </div>
+        <div className="weight-meta small">
+          <span className="muted">
+            원본 {qtyText(main.qty, main.unit)}
+            {source.weightBasis ? ` · ${source.weightBasis}` : ''}
+          </span>
+          {!comp && <span className="error">{w.error}</span>}
           <span className="spacer" />
           {undoTarget && (
             <button className="link" onClick={() => dispatch({ type: 'undo' })}>
@@ -203,31 +204,6 @@ function Cook({ recipe, sessions }: { recipe: Recipe; sessions: CookSession[] })
         </div>
       </section>
 
-      {/* 조리 상태 */}
-      <section className="session-bar">
-        {active ? (
-          <>
-            <span>
-              <span className="badge hot">조리 중</span> <span className="small muted">{fmtDateTime(active.startedAt)} 시작</span>
-            </span>
-            <span className="spacer" />
-            <button className="ghost danger" onClick={() => setConfirm('discard')}>
-              진행 기록 버리기
-            </button>
-            <button className="primary" disabled={locked} onClick={() => setConfirm('complete')}>
-              조리 완료
-            </button>
-          </>
-        ) : (
-          <>
-            <span className="small muted">무게만 바꿔 보는 동안에는 기록이 남지 않아요.</span>
-            <span className="spacer" />
-            <button className="primary" disabled={locked} onClick={start}>
-              조리 시작
-            </button>
-          </>
-        )}
-      </section>
       {confirm === 'discard' && (
         <div className="confirm">
           <p>
@@ -256,44 +232,68 @@ function Cook({ recipe, sessions }: { recipe: Recipe; sessions: CookSession[] })
         </div>
       )}
       {msg && <p className="note">{msg}</p>}
-      {saveError && (
-        <p className="error">
-          {saveError}
-        </p>
-      )}
+      {saveError && <p className="error">{saveError}</p>}
 
+      <div className="cook-grid">
       {/* 재료표 */}
-      <section>
-        <div className="row gap center">
-          <h2 className="grow">재료</h2>
+      <section className="cook-main">
+        <div className="ing-header">
+          <h2>재료</h2>
+          {active ? (
+            <span className="badge hot" title={`${fmtDateTime(active.startedAt)} 시작`}>
+              조리 중
+            </span>
+          ) : null}
+          <span className="spacer" />
           <label className="check small">
-            <input type="checkbox" checked={showOriginal} onChange={(e) => setShowOriginal(e.target.checked)} /> 원본량 보기
+            <input type="checkbox" checked={showOriginal} onChange={(e) => setShowOriginal(e.target.checked)} /> 원본량
           </label>
+          {active ? (
+            <>
+              <button className="ghost danger small-btn" onClick={() => setConfirm('discard')}>
+                버리기
+              </button>
+              <button className="primary small-btn" disabled={locked} onClick={() => setConfirm('complete')}>
+                완료
+              </button>
+            </>
+          ) : (
+            <button className="primary small-btn" disabled={locked} onClick={start} title="무게만 바꿔 보는 동안에는 기록이 남지 않아요">
+              조리 시작
+            </button>
+          )}
         </div>
-        <ul className="ing-list">
-          {source.ingredients.map((ing) => {
-            const c = comp?.rows.find((r) => r.ingredient.id === ing.id);
-            const isMain = ing.id === source.mainIngredientId;
-            return (
-              <IngredientRow
-                key={ing.id}
-                ing={ing}
-                isMain={isMain}
-                today={isMain ? (w.valid ? inUnit(w.validG, w.unit) : null) : (c?.displayed ?? null)}
-                todayUnit={isMain ? w.unit : ing.unit}
-                ratio={c?.ratio ?? null}
-                row={rowsById.get(ing.id) ?? null}
-                prev={isMain ? null : previousRow(prev, ing.id, ing.unit)}
-                showOriginal={showOriginal}
-                locked={locked}
-                hasPrev={!!prev}
-                onAction={(a) => act(ing.id, a)}
-              />
-            );
-          })}
-        </ul>
+        {!active && <p className="muted small hint">재료 왼쪽 ○를 누르면 넣은 것으로 체크하며 조리 기록이 시작돼요.</p>}
+        {groupIngredients(source).map((g) => (
+          <div key={g.name} className="ing-group">
+            {g.name && <div className="ing-group-title">{g.name}</div>}
+            <ul className="ing-list">
+              {g.items.map((ing) => {
+                const c = comp?.rows.find((r) => r.ingredient.id === ing.id);
+                const isMain = ing.id === source.mainIngredientId;
+                return (
+                  <IngredientRow
+                    key={ing.id}
+                    ing={ing}
+                    isMain={isMain}
+                    today={isMain ? (w.valid ? inUnit(w.validG, w.unit) : null) : (c?.displayed ?? null)}
+                    todayUnit={isMain ? w.unit : ing.unit}
+                    ratio={c?.ratio ?? null}
+                    row={rowsById.get(ing.id) ?? null}
+                    prev={isMain ? null : previousRow(prev, ing.id, ing.unit)}
+                    showOriginal={showOriginal}
+                    locked={locked}
+                    hasPrev={!!prev}
+                    onAction={(a) => act(ing.id, a)}
+                  />
+                );
+              })}
+            </ul>
+          </div>
+        ))}
       </section>
 
+      <div className="cook-side">
       {/* 메모 */}
       <section>
         <h2>이번 조리 메모</h2>
@@ -361,6 +361,8 @@ function Cook({ recipe, sessions }: { recipe: Recipe; sessions: CookSession[] })
           </ul>
         )}
       </section>
+      </div>
+      </div>
     </div>
   );
 }
@@ -372,7 +374,6 @@ function baseWeight(r: Recipe): [string, WeightUnit] {
   return [u === 'kg' ? kgToG(m.qty!) : m.qty!, u];
 }
 
-const STATUS_LABEL: Record<CookRow['status'], string> = { unrecorded: '미확인', added: '넣음', omitted: '넣지 않음' };
 
 function prevText(p: PrevInfo | null, hasPrev: boolean): string | null {
   if (!p || !hasPrev) return null;
@@ -392,6 +393,18 @@ function prevText(p: PrevInfo | null, hasPrev: boolean): string | null {
   }
 }
 
+/** 용도(purpose)별로 묶는다. 용도가 없는 재료는 ‘재료’ 묶음. 묶음이 하나면 제목을 숨긴다. */
+function groupIngredients(r: Recipe): { name: string; items: Ingredient[] }[] {
+  const groups: { name: string; items: Ingredient[] }[] = [];
+  for (const ing of r.ingredients) {
+    const name = ing.id === r.mainIngredientId ? '재료' : ing.purpose?.trim() || '재료';
+    let g = groups.find((x) => x.name === name);
+    if (!g) groups.push((g = { name, items: [] }));
+    g.items.push(ing);
+  }
+  return groups.length === 1 ? [{ name: '', items: groups[0]!.items }] : groups;
+}
+
 function IngredientRow(props: {
   ing: Ingredient;
   isMain: boolean;
@@ -406,53 +419,76 @@ function IngredientRow(props: {
   onAction: (a: RowAction) => Promise<unknown>;
 }) {
   const { ing, isMain, today, todayUnit, ratio, row, prev, showOriginal, locked, onAction } = props;
+  const [open, setOpen] = useState(false);
   const [custom, setCustom] = useState<string | null>(null);
   const status = row?.status ?? 'unrecorded';
   const isText = ing.rule === 'text';
+  const ratioText = isMain ? '기준' : ing.rule === 'fixed' ? '고정' : isText ? '' : ratio;
 
-  const ratioText = isMain ? '주재료 100%' : ing.rule === 'fixed' ? '고정' : isText ? '적당량' : ratio;
-
+  async function toggle() {
+    if (status === 'unrecorded') await onAction(isText ? { type: 'textAdded' } : { type: 'asShown' });
+    else await onAction({ type: 'uncheck' });
+  }
   async function submitCustom() {
     if (custom === null) return;
     const res = await onAction({ type: 'custom', raw: custom });
-    if (res) setCustom(null);
+    if (res) {
+      setCustom(null);
+      setOpen(false);
+    }
   }
 
+  const recordedNote =
+    row && status === 'omitted'
+      ? '넣지 않음'
+      : row && status === 'added' && row.actualQty !== null && row.actualQty !== row.displayedQty
+        ? `실제 ${qtyText(row.actualQty, row.unit)}${row.targetGAtEntry ? ` (당시 ${row.targetGAtEntry}g 기준 ${qtyText(row.displayedQtyAtEntry, row.unit)})` : ''}`
+        : null;
+  const prevNote = props.hasPrev ? prevText(prev, true) : null;
+
   return (
-    <li className={`ing ${isMain ? 'main' : ''} st-${status}`}>
-      <div className="ing-head">
-        <div className="ing-name">
-          {ingLabel(ing)}
-          {ing.prep && <span className="muted small"> · {ing.prep}</span>}
-          <div className="muted small">{ratioText}</div>
-        </div>
-        <div className="ing-today">
-          {isText ? (
-            <span className="big">{ing.text}</span>
-          ) : today !== null ? (
-            <span className="big">{qtyText(today, todayUnit)}</span>
-          ) : (
-            <span className="muted">—</span>
-          )}
-          {showOriginal && <div className="muted small">원본 {originalText(ing)}</div>}
-        </div>
+    <li className={`ing${isMain ? ' main' : ''} st-${status}`}>
+      <div className="ing-line">
+        {isMain ? (
+          <span className="chk-space" />
+        ) : (
+          <button
+            className={`chk ${status}`}
+            disabled={locked || (!isText && today === null)}
+            onClick={toggle}
+            aria-label={status === 'unrecorded' ? `${ing.name} 넣었어요` : `${ing.name} 체크 취소`}
+            title={status === 'unrecorded' ? '넣었어요' : '체크 취소'}
+          >
+            {status === 'added' ? '✓' : status === 'omitted' ? '–' : ''}
+          </button>
+        )}
+        <span className="ing-name">
+          {ing.name}
+          {ing.prep && <span className="ing-prep">{ing.prep}</span>}
+        </span>
+        {ratioText && <span className="ing-ratio">{ratioText}</span>}
+        <span className="ing-amt">
+          {isText ? ing.text : today !== null ? qtyText(today, todayUnit) : '—'}
+          {showOriginal && <span className="ing-orig">원본 {originalText(ing)}</span>}
+        </span>
+        {isMain ? (
+          <span className="more-space" />
+        ) : (
+          <button className="more" onClick={() => setOpen(!open)} aria-label="기록 옵션" aria-expanded={open}>
+            ⋯
+          </button>
+        )}
       </div>
-
-      {!isMain && (
-        <>
-          {row && status !== 'unrecorded' && (
-            <div className="recorded small">
-              <b>{STATUS_LABEL[status]}</b>
-              {status === 'added' && row.actualQty !== null && ` · 실제 ${qtyText(row.actualQty, row.unit)}`}
-              {status === 'added' && row.actualQty === null && ' · 수치 없음'}
-              {row.targetGAtEntry && ` · 기록 당시 무게 ${row.targetGAtEntry}g`}
-              {row.displayedQtyAtEntry && `, 표시량 ${qtyText(row.displayedQtyAtEntry, row.unit)}`}
-            </div>
-          )}
-          {prevText(prev, props.hasPrev) && <div className="prev small muted">{prevText(prev, props.hasPrev)}</div>}
-
+      {(recordedNote || prevNote) && (
+        <div className="ing-sub small">
+          {recordedNote && <span className="recorded">{recordedNote}</span>}
+          {prevNote && <span className="muted">{prevNote}</span>}
+        </div>
+      )}
+      {open && !isMain && (
+        <div className="ing-opts">
           {custom !== null ? (
-            <div className="row gap">
+            <>
               <input
                 className="qty"
                 inputMode="decimal"
@@ -468,40 +504,27 @@ function IngredientRow(props: {
                 기록
               </button>
               <button onClick={() => setCustom(null)}>취소</button>
-            </div>
-          ) : status === 'unrecorded' ? (
-            <div className="row gap wrap actions">
-              {isText ? (
-                <button disabled={locked} onClick={() => onAction({ type: 'textAdded' })}>
-                  ✓ 적당량 넣었어요
-                </button>
-              ) : (
-                <>
-                  <button disabled={locked || today === null} onClick={() => onAction({ type: 'asShown' })}>
-                    ✓ 넣었어요
-                  </button>
-                  <button disabled={locked} onClick={() => setCustom('')}>
-                    다르게 넣음
-                  </button>
-                </>
-              )}
-              <button className="ghost" disabled={locked} onClick={() => onAction({ type: 'omit' })}>
-                넣지 않음
-              </button>
-            </div>
+            </>
           ) : (
-            <div className="row gap wrap actions">
-              {status === 'added' && !isText && (
-                <button className="ghost" disabled={locked} onClick={() => setCustom(row?.actualQty ?? '')}>
-                  기록 수정
+            <>
+              {!isText && (
+                <button disabled={locked} onClick={() => setCustom(status === 'added' ? (row?.actualQty ?? '') : '')}>
+                  {status === 'added' ? '기록 수정' : '다르게 넣음'}
                 </button>
               )}
-              <button className="ghost" disabled={locked} onClick={() => onAction({ type: 'uncheck' })}>
-                체크 취소
-              </button>
-            </div>
+              {status !== 'omitted' && (
+                <button disabled={locked} onClick={() => onAction({ type: 'omit' }).then(() => setOpen(false))}>
+                  넣지 않음
+                </button>
+              )}
+              {status !== 'unrecorded' && (
+                <button className="ghost" disabled={locked} onClick={() => onAction({ type: 'uncheck' }).then(() => setOpen(false))}>
+                  체크 취소
+                </button>
+              )}
+            </>
           )}
-        </>
+        </div>
       )}
     </li>
   );
