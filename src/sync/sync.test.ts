@@ -5,7 +5,7 @@ import * as store from '../db/store';
 import { createSession } from '../lib/session';
 import { jeyuk } from '../test/fixtures';
 import { memoryRemote } from './remote';
-import { countUnlinked, linkDeviceData, syncNow } from './sync';
+import { countUnlinked, linkDeviceData, pullPublic, syncNow } from './sync';
 
 async function freshDevice() {
   await resetDBForTests();
@@ -93,5 +93,31 @@ describe('11 동기화', () => {
     expect(res.pushed).toBe(0);
     expect(remote.recipes.size).toBe(0);
     expect(await store.listRecipes()).toHaveLength(0);
+  });
+});
+
+describe('공개 보기', () => {
+  it('로그인 없이 공개 레시피를 보기 전용으로 받는다', async () => {
+    const data = jeyuk();
+    const n = await pullPublic([{ id: data.id, version: 3, data, owner_id: 'hoon' }], null);
+    expect(n).toBe(1);
+    const r = (await store.listRecipes())[0]!;
+    expect(r).toMatchObject({ title: '제육볶음', publicView: true, ownerId: 'hoon' });
+    expect(store.canEdit(r)).toBe(false);
+    await expect(store.saveRecipe({ ...r, title: '바꿈' })).rejects.toThrow('보기 전용');
+    // 같은 버전은 다시 쓰지 않고, 새 버전은 갱신
+    expect(await pullPublic([{ id: data.id, version: 3, data, owner_id: 'hoon' }], null)).toBe(0);
+    expect(await pullPublic([{ id: data.id, version: 4, data: { ...data, title: '제육볶음2' }, owner_id: 'hoon' }], null)).toBe(1);
+    // 소유자가 로그인하면 고칠 수 있다
+    store.setOwner('hoon');
+    const mine = (await store.listRecipes())[0]!;
+    expect(store.canEdit(mine)).toBe(true);
+    const saved = await store.saveRecipe({ ...mine, title: '제육볶음3' });
+    expect(saved).toMatchObject({ syncStatus: 'pending', version: 5 });
+    expect(saved.publicView).toBeUndefined();
+  });
+  it('이 기기 자료와 같은 ID면 덮어쓰지 않는다', async () => {
+    await store.saveRecipe(jeyuk());
+    expect(await pullPublic([{ id: 'example-01', version: 9, data: { ...jeyuk(), title: 'x' }, owner_id: 'hoon' }], null)).toBe(0);
   });
 });

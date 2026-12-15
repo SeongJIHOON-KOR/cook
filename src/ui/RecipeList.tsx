@@ -1,10 +1,13 @@
 import { useMemo, useState } from 'react';
 import { listRecipes, listSessions } from '../db/store';
 import { latestCompleted } from '../lib/session';
+import { useSync } from '../sync/service';
 import { fmtDate, mainSummary } from './format';
 import { go, useLive } from './hooks';
 
 export function RecipeList() {
+  const sync = useSync();
+  const canCreate = !sync.enabled || !!sync.user;
   const [q, setQ] = useState('');
   const [showArchived, setShowArchived] = useState(false);
   const { data } = useLive(async () => {
@@ -45,9 +48,15 @@ export function RecipeList() {
           onChange={(e) => setQ(e.target.value)}
           aria-label="검색"
         />
-        <button className="primary" onClick={() => go('/new')}>
-          + 새 레시피
-        </button>
+        {canCreate ? (
+          <button className="primary" onClick={() => go('/new')}>
+            + 새 레시피
+          </button>
+        ) : (
+          <a className="small" href="#/settings">
+            추가는 로그인 후
+          </a>
+        )}
       </div>
       <label className="check small">
         <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} /> 보관한 레시피 보기
@@ -57,7 +66,11 @@ export function RecipeList() {
         <div className="empty">
           {data.length === 0 ? (
             <>
-              <p>아직 레시피가 없어요.</p>
+              <p>{sync.enabled && !sync.user && sync.message
+                  ? '레시피를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'
+                  : sync.enabled && !sync.lastSyncedAt && !sync.user
+                    ? '레시피를 불러오는 중…'
+                    : '아직 레시피가 없어요.'}</p>
               <p className="muted">평소 쓰는 양으로 한 번 등록해 두면, 다음부터는 오늘 고기 무게만 넣으면 돼요.</p>
             </>
           ) : (

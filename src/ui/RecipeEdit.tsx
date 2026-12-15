@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { getActiveSession, getRecipe, saveRecipe, setArchived } from '../db/store';
+import { canEdit, getActiveSession, getRecipe, saveRecipe, setArchived } from '../db/store';
 import { baseGrams, ratioLabel } from '../lib/calc';
 import { parsePositive } from '../lib/parse';
 import { newId } from '../lib/session';
 import { UNITS, type Ingredient, type Recipe, type Rule, type Unit } from '../lib/types';
 import { hasErrors, validateRecipe, type RecipeErrors } from '../lib/validate';
 import { go } from './hooks';
+import { useSync } from '../sync/service';
 
 interface RowDraft {
   id: string;
@@ -114,11 +115,13 @@ export function RecipeEdit({ id }: { id?: string }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [hasActive, setHasActive] = useState(false);
+  const sync = useSync();
 
   useEffect(() => {
     if (!id) return;
     getRecipe(id).then((r) => {
       if (!r) return setMsg('레시피를 찾을 수 없어요');
+      if (!canEdit(r)) return setMsg('보기 전용 레시피예요. 고치려면 설정에서 로그인해 주세요.');
       setBase(r);
       setDraft(toDraft(r));
     });
@@ -140,6 +143,12 @@ export function RecipeEdit({ id }: { id?: string }) {
     return out;
   }, [draft, base]);
 
+  if (!id && sync.enabled && sync.ready && !sync.user)
+    return (
+      <div className="page">
+        레시피 추가는 로그인한 뒤에 할 수 있어요. <a href="#/settings">설정으로</a>
+      </div>
+    );
   if (!draft) return <div className="page">{msg ?? '불러오는 중…'}</div>;
 
   const update = (patch: Partial<Draft>) => setDraft({ ...draft, ...patch });

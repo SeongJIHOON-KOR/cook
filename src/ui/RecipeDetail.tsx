@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import {
+  canEdit,
   discardSession,
   ensureActiveSession,
   finishSession,
@@ -141,9 +142,11 @@ function Cook({ recipe, sessions }: { recipe: Recipe; sessions: CookSession[] })
     <div className="page cook">
       <div className="row gap">
         <h1 className="grow">{recipe.title}</h1>
-        <button className="ghost" onClick={() => go(`/r/${encodeURIComponent(recipe.id)}/edit`)}>
-          편집
-        </button>
+        {canEdit(recipe) && (
+          <button className="ghost" onClick={() => go(`/r/${encodeURIComponent(recipe.id)}/edit`)}>
+            편집
+          </button>
+        )}
       </div>
       {recipe.archivedAt && <p className="note">보관한 레시피예요. 편집 화면에서 보관을 해제할 수 있어요.</p>}
       {active && active.recipeSnapshot.version !== recipe.version && (

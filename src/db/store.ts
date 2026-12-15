@@ -12,7 +12,10 @@ export function setOwner(id: string | null) {
   notify();
 }
 /** 계정이 바뀌면 다른 계정의 기록은 보여 주지 않는다. 연결 전 기기 자료(ownerId 없음)는 보인다. */
-export const isVisible = (x: { ownerId?: string | null }) => !x.ownerId || x.ownerId === owner;
+export const isVisible = (x: { ownerId?: string | null; publicView?: boolean }) =>
+  !x.ownerId || x.ownerId === owner || x.publicView === true;
+/** 고칠 수 있는지: 이 기기 자료이거나 내 계정 자료일 때만. 공개 레시피는 보기 전용. */
+export const canEdit = (x: { ownerId?: string | null }) => !x.ownerId || x.ownerId === owner;
 
 // ── 변경 알림(같은 탭 + 다른 탭) ─────────────────────
 type Listener = () => void;
@@ -51,7 +54,7 @@ export async function saveRecipe(input: Recipe): Promise<Recipe> {
   const saved = await tx(['recipes'], 'readwrite', async (t) => {
     const store = t.objectStore('recipes');
     const existing = (await req(store.get(input.id))) as Recipe | undefined;
-    if (existing && !isVisible(existing)) throw new StoreError('다른 계정의 레시피입니다');
+    if (existing && !canEdit(existing)) throw new StoreError('보기 전용 레시피예요. 고치려면 로그인해 주세요');
     const next: Recipe = touchSync({
       ...input,
       version: (existing?.version ?? 0) + 1,
@@ -59,6 +62,7 @@ export async function saveRecipe(input: Recipe): Promise<Recipe> {
       archivedAt: existing?.archivedAt ?? input.archivedAt ?? null,
       ownerId: existing ? (existing.ownerId ?? null) : owner,
       syncedVersion: existing?.syncedVersion ?? null,
+      publicView: undefined,
     });
     await req(store.put(next));
     return next;
@@ -71,6 +75,7 @@ export async function setArchived(id: string, archived: boolean): Promise<Recipe
   const saved = await tx(['recipes', 'sessions'], 'readwrite', async (t) => {
     const r = (await req(t.objectStore('recipes').get(id))) as Recipe | undefined;
     if (!r || !isVisible(r)) throw new StoreError('레시피를 찾을 수 없습니다');
+    if (!canEdit(r)) throw new StoreError('보기 전용 레시피예요. 고치려면 로그인해 주세요');
     if (archived) {
       const sessions = (await req(t.objectStore('sessions').index('recipeId').getAll(id))) as CookSession[];
       if (sessions.some((s) => s.status === 'active')) throw new StoreError('진행 중인 조리를 먼저 완료하거나 버려 주세요');
