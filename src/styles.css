@@ -150,3 +150,21 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
   .ing-ratio { font-size: 0.7rem; max-width: 64px; white-space: normal; text-align: right; line-height: 1.2; }
   .weight-label { font-size: 0.95rem; }
 }
+/* 전문가 수정 요청 반영 */
+.chk { width: 44px; height: 44px; min-height: 44px; border: none; background: transparent; padding: 0; display: inline-flex; align-items: center; justify-content: center; margin: -8px -8px -8px -4px; }
+.chk .chk-dot { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #cbbfb3; background: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.9rem; }
+.chk.added { background: transparent; }
+.chk.added .chk-dot { background: var(--ok); border-color: var(--ok); color: #fff; }
+.chk.omitted { background: transparent; }
+.chk.omitted .chk-dot { background: #bbb; border-color: #bbb; color: #fff; }
+.chk-space { width: 32px; }
+.more { width: 44px; min-height: 44px; margin: -8px -6px -8px -8px; }
+.more-space { width: 30px; }
+.opt-tag { display: inline-block; font-size: 0.68rem; font-weight: 700; color: var(--warn); background: #fff1d6; border-radius: 6px; padding: 0 5px; margin-left: 5px; vertical-align: middle; }
+.unit-label { font-weight: 700; padding: 0 4px; }
+.unit-in { width: 88px; }
+.quick-nav { display: flex; gap: 16px; padding: 0 2px 6px; font-size: 0.9rem; }
+.quick-nav .link { text-decoration: none; font-weight: 700; padding: 6px 2px; }
+.step-today { margin-top: 2px; font-size: 0.88rem; color: var(--accent); background: var(--accent-soft); border-radius: 8px; padding: 3px 8px; display: block; width: fit-content; }
+#sec-ings, #sec-steps, #sec-record { scroll-margin-top: 150px; }
+@media (min-width: 900px) { .quick-nav { display: none; } }

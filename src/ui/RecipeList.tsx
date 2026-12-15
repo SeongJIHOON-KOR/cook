@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { listRecipes, listSessions } from '../db/store';
 import { latestCompleted } from '../lib/session';
 import { CATEGORIES, UNCATEGORIZED } from '../lib/types';
+import { searchKey } from '../lib/steps';
 import { useSync } from '../sync/service';
 import { fmtDate, mainSummary } from './format';
 import { go, useLive } from './hooks';
@@ -30,15 +31,15 @@ export function RecipeList() {
 
   const items = useMemo(() => {
     if (!data) return [];
-    const term = q.trim().toLowerCase();
+    const term = searchKey(q);
     return data
       .filter((x) => (showArchived ? x.recipe.archivedAt : !x.recipe.archivedAt))
       .filter((x) => cat === '전체' || catOf(x.recipe.category) === cat)
       .filter(
         (x) =>
           !term ||
-          x.recipe.title.toLowerCase().includes(term) ||
-          x.recipe.ingredients.some((i) => i.name.toLowerCase().includes(term)),
+          searchKey(x.recipe.title).includes(term) ||
+          x.recipe.ingredients.some((i) => searchKey(i.name).includes(term)),
       )
       .sort((a, b) => {
         const ka = a.last?.completedAt ?? '';

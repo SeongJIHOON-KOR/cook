@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { canEdit, getActiveSession, getRecipe, saveRecipe, setArchived } from '../db/store';
-import { baseGrams, ratioLabel } from '../lib/calc';
+import { baseGrams, baseUnit, ratioLabel } from '../lib/calc';
 import { parsePositive } from '../lib/parse';
 import { newId } from '../lib/session';
 import { CATEGORIES, UNITS, type Ingredient, type Recipe, type Rule, type Unit } from '../lib/types';
@@ -105,7 +105,7 @@ function fromDraft(d: Draft, base?: Recipe): { recipe: Recipe; parseErrors: Reco
 function safeRatios(r: Recipe): Map<string, string | null> | null {
   try {
     const B = baseGrams(r);
-    return new Map(r.ingredients.map((i) => [i.id, i.id === r.mainIngredientId ? '주재료' : ratioLabel(i, B)]));
+    return new Map(r.ingredients.map((i) => [i.id, i.id === r.mainIngredientId ? '주재료' : ratioLabel(i, B, baseUnit(r))]));
   } catch {
     return null;
   }
@@ -149,7 +149,11 @@ export function RecipeEdit({ id }: { id?: string }) {
   if (!id && sync.enabled)
     return (
       <div className="page">
-        레시피는 서버에서 등록해요. <a href="#/">목록으로</a>
+        <h1>레시피 등록</h1>
+        <p className="note">이 사이트는 누구나 볼 수 있는 <b>읽기 전용</b>이에요. 레시피 등록과 수정은 관리자가 서버에서 해요.</p>
+        <button className="primary" onClick={() => go('/')}>
+          레시피 목록으로
+        </button>
       </div>
     );
   if (!draft) return <div className="page">{msg ?? '불러오는 중…'}</div>;
@@ -286,11 +290,7 @@ export function RecipeEdit({ id }: { id?: string }) {
                       placeholder="양"
                       aria-label="양"
                     />
-                    <select value={r.unit} onChange={(e) => updateRow(r.id, { unit: e.target.value as Unit })} aria-label="단위">
-                      {UNITS.map((u) => (
-                        <option key={u}>{u}</option>
-                      ))}
-                    </select>
+                    <input className="unit-in" list="unit-list" value={r.unit} onChange={(e) => updateRow(r.id, { unit: e.target.value as Unit })} aria-label="단위" />
                   </>
                 )}
                 <input className="grow" value={r.prep} onChange={(e) => updateRow(r.id, { prep: e.target.value })} placeholder="손질(선택)" aria-label="손질 상태" />
@@ -304,6 +304,11 @@ export function RecipeEdit({ id }: { id?: string }) {
           );
         })}
       </ul>
+      <datalist id="unit-list">
+        {UNITS.map((u) => (
+          <option key={u} value={u} />
+        ))}
+      </datalist>
       <button onClick={() => update({ rows: [...draft.rows, emptyRow()] })}>+ 재료 추가</button>
 
       {preview.length > 0 && (

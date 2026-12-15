@@ -37,7 +37,7 @@ export function SyncBadge() {
   const map = {
     off: ['', ''],
     loading: ['불러오는 중…', 'wait'],
-    ok: ['최신', 'ok'],
+    ok: ['레시피 최신', 'ok'],
     error: ['연결 안 됨', 'warn'],
   } as const;
   const [text, cls] = map[s.phase];
@@ -95,7 +95,9 @@ function Backup() {
     <section className="box">
       <h2>백업과 복원</h2>
       <p className="muted small">
-        조리 기록은 이 브라우저에만 저장돼요. 브라우저 데이터를 지우면 사라질 수 있으니, 가끔 파일로 내보내 두세요. 다른 기기로 옮길 때도 이 파일을 쓰면 돼요.
+        레시피는 서버에 있어 어느 기기에서나 보여요. <b>조리 기록·메모는 이 브라우저에만</b> 저장돼서, 브라우저 데이터를 지우면 사라질 수 있어요.
+        다른 기기로 옮길 때는 파일로 내보낸 뒤 그 기기에서 복원하세요. 파일에는 완료한 조리 기록(당시 레시피 사본 포함)과 이 기기의 레시피가 들어가고, 진행 중인
+        조리는 빠져요.
       </p>
       <div className="row gap wrap">
         <button className="primary" onClick={prepareExport}>

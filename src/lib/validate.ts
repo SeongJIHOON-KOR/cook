@@ -1,6 +1,6 @@
 // 원본 레시피 검증. 등록·변경·삭제·복원에서 같은 검사를 한다.
 import { isDecimalString } from './fraction';
-import { UNITS, type Ingredient, type Recipe } from './types';
+import { MAIN_COUNT_UNITS, type Ingredient, type Recipe } from './types';
 
 export interface RecipeErrors {
   form: string[];
@@ -16,12 +16,13 @@ function rowErrors(ing: Ingredient, isMain: boolean): string[] {
     if (!ing.text || !ing.text.trim()) e.push('‘약간’ 같은 문구를 입력해 주세요');
   } else if (ing.rule === 'scale' || ing.rule === 'fixed') {
     if (!isPositiveDecimal(ing.qty)) e.push('0보다 큰 양을 입력해 주세요');
-    if (!ing.unit || !UNITS.includes(ing.unit)) e.push('단위를 골라 주세요');
+    if (typeof ing.unit !== 'string' || !ing.unit.trim() || ing.unit.length > 12) e.push(`‘${ing.name || '재료'}’의 단위를 적어 주세요(예: g, 큰술, 밥숟가락)`);
   } else {
     e.push('계산 방식이 올바르지 않습니다');
   }
   if (isMain) {
-    if (ing.unit !== 'g' && ing.unit !== 'kg') e.push('주재료는 g 또는 kg 단위여야 해요');
+    if (ing.unit !== 'g' && ing.unit !== 'kg' && !(MAIN_COUNT_UNITS as readonly string[]).includes(ing.unit ?? ''))
+      e.push(`주재료 ‘${ing.name}’는 g·kg 또는 ${MAIN_COUNT_UNITS.join('·')} 단위여야 해요(지금: ${ing.unit ?? '없음'})`);
     if (ing.rule !== 'scale') e.push('주재료는 ‘비례’ 방식이어야 해요');
   }
   return e;
