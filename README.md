@@ -4,7 +4,7 @@
 조리할 때 실제로 넣은 양을 기록하고, 다음 조리 때 지난번과 나란히 비교합니다.
 
 - 사이트 주소: https://seongjihoon-kor.github.io/cook/ (main 브랜치에 합치면 자동 배포)
-- 명세: 레시피 노트 개발 명세 1.1 (A + B 범위, C 로그인 동기화 포함)
+- 명세: 레시피 노트 개발 명세 1.1 (A + B 범위). 레시피 등록은 Supabase에서만.
 
 ## 주요 기능
 
@@ -13,17 +13,19 @@
 - **조리 기록**: 조리 시작 / 넣었어요 / 다르게 넣음 / 넣지 않음 / 체크 취소. 새로고침해도 이어서. 완료 시 원본 사본과 함께 보존.
 - **지난 조리 비교**: 재료 ID 기준으로 지난번 실제량 표시.
 - **백업**: 버전이 있는 JSON 내보내기·복원(손상·충돌 시 기존 자료 유지).
-- **공개 보기**: 관리자 레시피는 로그인 없이 어느 기기에서나 보기 전용으로 열림. 추가·수정은 관리자 로그인 후.
-- **동기화**: 관리자 로그인 시 PC·휴대전화·태블릿에서 같은 레시피와 완료 기록 사용. 진행 중인 조리는 기기에만.
+- **레시피 공유**: Supabase에 등록한 레시피를 로그인 없이 어느 기기에서나 보기 전용으로 열람.
+- **조리 기록**: 각 기기 브라우저에만 저장(파일 백업으로 옮기기).
 
-## 처음 한 번: Supabase 설정
+## 레시피 등록 (Supabase)
 
-1. Supabase 대시보드 → **SQL Editor** → `supabase/schema.sql`, 이어서 `supabase/public_read.sql` 실행.
-   관리자 지정: `insert into public.app_admins (user_id) select id from auth.users where email = '관리자 이메일';`
-2. **Authentication → URL Configuration**
-   - Site URL: `https://seongjihoon-kor.github.io/cook/`
-   - Redirect URLs에 같은 주소 추가
-3. 연결 정보는 `src/config.ts`에 있습니다(공개 가능한 URL과 publishable key만).
+1. Supabase **SQL Editor**에서 `supabase/schema.sql`을 한 번 실행합니다.
+2. 레시피는 `public.recipes` 표에 넣습니다. `data`는 레시피 JSON(형식은 `src/lib/types.ts`의 `Recipe`, 예시는 `src/test/fixtures.ts`).
+   ```sql
+   insert into public.recipes (id, data) values ('recipe-xxx', '{...}'::jsonb)
+   on conflict (id) do update set data = excluded.data, updated_at = now();
+   ```
+   주재료는 g 또는 kg, ‘비례’ 방식인 행 하나여야 합니다. 형식이 틀린 레시피는 사이트에서 건너뜁니다.
+3. 사이트는 열 때마다, 그리고 5분마다 레시피를 새로 받아 옵니다. 로그인은 없습니다.
 
 ## 개발
 
@@ -38,5 +40,5 @@ npm run build    # dist/ 생성
 
 - `src/lib/` 화면·저장소와 분리된 계산(분수 기반 정확 계산), 입력 해석, 조리 기록 함수
 - `src/db/` IndexedDB 저장소, 백업·복원
-- `src/sync/` Supabase 동기화
+- `src/sync/` Supabase에서 레시피 읽어 오기
 - `src/ui/` 화면

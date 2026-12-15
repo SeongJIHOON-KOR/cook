@@ -26,8 +26,8 @@ function FirstUseNotice() {
   return (
     <div className="notice">
       <p>
-        레시피는 로그인 없이 볼 수 있어요. 무게를 바꿔 보거나 조리 기록을 남기는 건 이 브라우저에만 저장돼요. 레시피 추가·수정은{' '}
-        <a href="#/settings">설정</a>에서 로그인한 뒤에 할 수 있어요.
+        오늘 주재료 무게를 넣으면 양념 양이 바로 계산돼요. 조리 기록과 메모는 이 브라우저에만 저장되니, 가끔{' '}
+        <a href="#/settings">설정</a>에서 파일로 백업해 두세요.
       </p>
       <button
         onClick={() => {

@@ -21,7 +21,6 @@ export function HistoryDetail({ id }: { id: string }) {
         {s.status === 'completed' ? `${fmtDateTime(s.completedAt)} 완료` : '진행 중'} · {main.name} {weightText(s.targetG)}
         {snap.weightBasis ? ` (${snap.weightBasis})` : ''} · 원본 {qtyText(main.qty, main.unit)}
       </p>
-      {s.syncStatus === 'pending' && <p className="badge wait">기기에 보관 중 · 전송 대기</p>}
       {s.syncStatus === 'conflict' && <p className="error">서버에 같은 기록이 다른 내용으로 있어 올리지 않았어요.</p>}
       <div className="table-wrap">
         <table className="hist">

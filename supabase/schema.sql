@@ -1,42 +1,38 @@
--- 레시피 노트: Supabase SQL Editor에 그대로 붙여 넣고 Run 하세요. (여러 번 실행해도 안전)
--- 각 계정은 자기 레시피와 완료한 조리 기록만 읽고 쓸 수 있습니다.
+-- 레시피 노트: 레시피는 누구나 읽기만, 등록·수정은 Supabase(대시보드·SQL)에서만.
+-- 조리 기록은 각 기기 브라우저에만 저장하므로 서버 표가 없습니다.
+-- 여러 번 실행해도 안전합니다. 예전 로그인용 표(비어 있음)는 지웁니다.
+
+drop table if exists public.cook_sessions;
+drop table if exists public.app_admins;
+drop function if exists public.is_admin(uuid);
+
+-- 예전 구조(owner_id 포함)라면 비어 있는 표이므로 새로 만듭니다.
+do $$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'recipes' and column_name = 'owner_id'
+  ) then
+    drop table public.recipes;
+  end if;
+end $$;
 
 create table if not exists public.recipes (
-  owner_id   uuid        not null default auth.uid() references auth.users (id) on delete cascade,
-  id         text        not null,
-  version    integer     not null check (version > 0),
+  id         text        primary key,
   data       jsonb       not null,
   updated_at timestamptz not null default now(),
-  primary key (owner_id, id)
-);
-
-create table if not exists public.cook_sessions (
-  owner_id     uuid        not null default auth.uid() references auth.users (id) on delete cascade,
-  id           text        not null,
-  recipe_id    text        not null,
-  completed_at timestamptz not null,
-  data         jsonb       not null,
-  created_at   timestamptz not null default now(),
-  primary key (owner_id, id)
+  constraint recipes_data_id_matches check (data->>'id' = id)
 );
 
 alter table public.recipes enable row level security;
-alter table public.cook_sessions enable row level security;
 
-drop policy if exists "recipes: owner read"   on public.recipes;
-drop policy if exists "recipes: owner insert" on public.recipes;
-drop policy if exists "recipes: owner update" on public.recipes;
-drop policy if exists "recipes: owner delete" on public.recipes;
-create policy "recipes: owner read"   on public.recipes for select to authenticated using ((select auth.uid()) = owner_id);
-create policy "recipes: owner insert" on public.recipes for insert to authenticated with check ((select auth.uid()) = owner_id);
-create policy "recipes: owner update" on public.recipes for update to authenticated using ((select auth.uid()) = owner_id) with check ((select auth.uid()) = owner_id);
-create policy "recipes: owner delete" on public.recipes for delete to authenticated using ((select auth.uid()) = owner_id);
+drop policy if exists "recipes: public read" on public.recipes;
+create policy "recipes: public read" on public.recipes for select to anon, authenticated using (true);
+-- insert/update/delete 정책 없음 → 사이트(anon key)에서는 쓸 수 없고, 대시보드·SQL(관리 권한)에서만 씁니다.
 
--- 완료한 조리 기록은 고치지 않습니다(같은 ID에 다른 내용이 오면 충돌로 알림).
-drop policy if exists "sessions: owner read"   on public.cook_sessions;
-drop policy if exists "sessions: owner insert" on public.cook_sessions;
-create policy "sessions: owner read"   on public.cook_sessions for select to authenticated using ((select auth.uid()) = owner_id);
-create policy "sessions: owner insert" on public.cook_sessions for insert to authenticated with check ((select auth.uid()) = owner_id);
+revoke insert, update, delete on public.recipes from anon, authenticated;
+grant select on public.recipes to anon, authenticated;
 
-grant select, insert, update, delete on public.recipes to authenticated;
-grant select, insert on public.cook_sessions to authenticated;
+-- 레시피 등록·수정 예시
+-- insert into public.recipes (id, data) values ('recipe-xxx', '{...레시피 JSON...}'::jsonb)
+-- on conflict (id) do update set data = excluded.data, updated_at = now();
