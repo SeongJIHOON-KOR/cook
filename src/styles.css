@@ -118,3 +118,6 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
   .cards { grid-template-columns: 1fr 1fr; }
 }
 @media (min-width: 760px) { .notice { margin: 12px auto 0; } }
+.chips { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 2px; -webkit-overflow-scrolling: touch; }
+.chip { border-radius: 999px; min-height: 36px; padding: 6px 14px; flex: none; }
+.chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }

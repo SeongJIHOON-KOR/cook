@@ -146,3 +146,11 @@ describe('개수 단위 추가', () => {
     expect(ratioLabel({ id: 'p', name: '대파', qty: '0.5', unit: '대', rule: 'scale' }, '300')).toBe('100g당 0.17대');
   });
 });
+
+describe('분류', () => {
+  it('분류는 선택, 문자열만 허용', () => {
+    expect(hasErrors(validateRecipe({ ...jeyuk(), category: '한식' }))).toBe(false);
+    expect(hasErrors(validateRecipe({ ...jeyuk(), category: null }))).toBe(false);
+    expect(hasErrors(validateRecipe({ ...jeyuk(), category: 3 as unknown as string }))).toBe(true);
+  });
+});

@@ -3,7 +3,7 @@ import { canEdit, getActiveSession, getRecipe, saveRecipe, setArchived } from '.
 import { baseGrams, ratioLabel } from '../lib/calc';
 import { parsePositive } from '../lib/parse';
 import { newId } from '../lib/session';
-import { UNITS, type Ingredient, type Recipe, type Rule, type Unit } from '../lib/types';
+import { CATEGORIES, UNITS, type Ingredient, type Recipe, type Rule, type Unit } from '../lib/types';
 import { hasErrors, validateRecipe, type RecipeErrors } from '../lib/validate';
 import { go } from './hooks';
 import { useSync } from '../sync/service';
@@ -22,6 +22,7 @@ interface RowDraft {
 interface Draft {
   id: string;
   title: string;
+  category: string;
   weightBasis: string;
   mainIngredientId: string;
   rows: RowDraft[];
@@ -47,6 +48,7 @@ function toDraft(r: Recipe): Draft {
   return {
     id: r.id,
     title: r.title,
+    category: r.category ?? '',
     weightBasis: r.weightBasis,
     mainIngredientId: r.mainIngredientId,
     rows: r.ingredients.map((i) => ({
@@ -66,7 +68,7 @@ function toDraft(r: Recipe): Draft {
 
 function newDraft(): Draft {
   const main = emptyRow();
-  return { id: newId('recipe-'), title: '', weightBasis: '손질 후', mainIngredientId: main.id, rows: [main, emptyRow()], stepsText: '', memo: '' };
+  return { id: newId('recipe-'), title: '', category: '', weightBasis: '손질 후', mainIngredientId: main.id, rows: [main, emptyRow()], stepsText: '', memo: '' };
 }
 
 /** 초안을 원본 형태로. 숫자 해석 오류는 행별로 모은다. */
@@ -84,6 +86,7 @@ function fromDraft(d: Draft, base?: Recipe): { recipe: Recipe; parseErrors: Reco
       id: d.id,
       version: base?.version ?? 0,
       title: d.title.trim(),
+      category: d.category.trim() || null,
       mainIngredientId: d.mainIngredientId,
       weightBasis: d.weightBasis.trim(),
       ingredients,
@@ -215,6 +218,15 @@ export function RecipeEdit({ id }: { id?: string }) {
       <label className="field">
         <span>요리명</span>
         <input value={draft.title} onChange={(e) => update({ title: e.target.value })} placeholder="예: 제육볶음" />
+      </label>
+      <label className="field">
+        <span>분류</span>
+        <input list="categories" value={draft.category} onChange={(e) => update({ category: e.target.value })} placeholder="예: 한식" />
+        <datalist id="categories">
+          {CATEGORIES.map((c) => (
+            <option key={c} value={c} />
+          ))}
+        </datalist>
       </label>
       <label className="field">
         <span>주재료 계량 상태</span>

@@ -141,7 +141,10 @@ function Cook({ recipe, sessions }: { recipe: Recipe; sessions: CookSession[] })
   return (
     <div className="page cook">
       <div className="row gap">
-        <h1 className="grow">{recipe.title}</h1>
+        <h1 className="grow">
+          {recipe.title}
+          {recipe.category && <span className="badge">{recipe.category}</span>}
+        </h1>
         {canEdit(recipe) && (
           <button className="ghost" onClick={() => go(`/r/${encodeURIComponent(recipe.id)}/edit`)}>
             편집

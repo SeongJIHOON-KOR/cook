@@ -4,6 +4,8 @@ export const UNITS = ['g', 'kg', 'mL', 'L', '개', '큰술', '작은술', '대',
 export type Unit = (typeof UNITS)[number];
 export type WeightUnit = 'g' | 'kg';
 export type Rule = 'scale' | 'fixed' | 'text';
+export const CATEGORIES = ['한식', '중식', '일식', '양식', '분식', '디저트'] as const;
+export const UNCATEGORIZED = '기타';
 
 export interface Ingredient {
   id: string;
@@ -20,6 +22,7 @@ export interface Recipe {
   id: string;
   version: number;
   title: string;
+  category?: string | null; // 분류(한식·중식·일식 등), 선택
   mainIngredientId: string;
   weightBasis: string; // 계량 상태, 예: 손질 후
   ingredients: Ingredient[];

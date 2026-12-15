@@ -30,6 +30,7 @@ function rowErrors(ing: Ingredient, isMain: boolean): string[] {
 export function validateRecipe(r: Recipe): RecipeErrors {
   const errors: RecipeErrors = { form: [], rows: {} };
   if (!r.title || !r.title.trim()) errors.form.push('요리명을 입력해 주세요');
+  if (r.category != null && typeof r.category !== 'string') errors.form.push('분류 형식이 올바르지 않습니다');
   if (!Array.isArray(r.ingredients)) {
     errors.form.push('재료 목록이 없습니다');
     return errors;
